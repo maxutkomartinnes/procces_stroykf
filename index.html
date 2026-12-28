@@ -1,365 +1,249 @@
-<!DOCTYPE html>
-<html lang="ru">
+<!doctype html>
+<html lang="uk">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Конструктор размещения объектов</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        
-        body {
-            background: #0f172a;
-            color: #fff;
-            min-height: 100vh;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        
-        .container {
-            max-width: 1200px;
-            width: 100%;
-        }
-        
-        header {
-            text-align: center;
-            padding: 20px;
-            margin-bottom: 30px;
-        }
-        
-        h1 {
-            font-size: 2.5rem;
-            margin-bottom: 15px;
-            background: linear-gradient(90deg, #38bdf8, #818cf8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        
-        .content {
-            display: flex;
-            gap: 30px;
-            flex-wrap: wrap;
-        }
-        
-        .map-container {
-            flex: 1;
-            min-width: 300px;
-            background: #1e293b;
-            border-radius: 12px;
-            padding: 15px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-        }
-        
-        #map {
-            width: 100%;
-            height: 600px;
-            background: #0f172a;
-            border-radius: 8px;
-            position: relative;
-            overflow: hidden;
-            border: 1px solid #334155;
-        }
-        
-        #map-image {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            background: #0f172a;
-        }
-        
-        #object {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%) rotate(0deg);
-            width: 150px;
-            height: 150px;
-            cursor: move;
-            user-select: none;
-            transition: transform 0.15s ease-out;
-            z-index: 10;
-            pointer-events: auto;
-        }
-        
-        .controls {
-            flex: 0 0 300px;
-            background: #1e293b;
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-        }
-        
-        .control-group {
-            margin-bottom: 20px;
-        }
-        
-        .btn {
-            background: #3b82f6;
-            color: white;
-            border: none;
-            padding: 10px 15px;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: all 0.2s;
-            font-weight: 500;
-        }
-        
-        .btn:hover {
-            background: #2563eb;
-            transform: translateY(-2px);
-        }
-        
-        .btn:active {
-            transform: translateY(0);
-        }
-        
-        .btn-rotate {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            font-size: 1.2rem;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-        
-        .rotation-controls {
-            display: flex;
-            gap: 10px;
-            justify-content: center;
-            margin-top: 10px;
-        }
-        
-        .coordinates {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 15px;
-            font-family: monospace;
-            font-size: 0.9rem;
-            color: #94a3b8;
-        }
-        
-        .coordinate-label {
-            color: #38bdf8;
-        }
-        
-        input[type="range"] {
-            width: 100%;
-            margin-top: 5px;
-        }
-        
-        @media (max-width: 768px) {
-            .content {
-                flex-direction: column;
-            }
-            
-            .controls {
-                width: 100%;
-            }
-            
-            #map {
-                height: 400px;
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>До Нового 2027 року</title>
+<style>
+html,body{margin:0;height:100%;background:#050918;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+canvas{display:block;width:min(100vw,56.25vh);height:min(100vh,177.78vw);cursor:pointer}
+#dbg{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:min(94vw,420px);display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:10px;box-sizing:border-box;background:rgba(0,0,0,.88);border-radius:14px;z-index:5}
+#dbg[hidden]{display:none}
+#dbg b{grid-column:1/-1;color:#ffd36b;font:700 14px system-ui;text-align:center}
+#dbg button{padding:9px 4px;border:0;border-radius:8px;background:#2c3f7a;color:#fff;font:600 13px system-ui;cursor:pointer}
+</style>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>Планировщик строительства</h1>
-            <p>Перемещайте и вращайте объект на карте</p>
-        </header>
-        
-        <div class="content">
-            <div class="map-container">
-                <div id="map">
-                    <img id="map-image" src="https://lh5.googleusercontent.com/Y1cWcriBrZgvLJy2AuKjyg-i62-VfV3vnmlCqonn2cZfUAN9VBIgpLQ-iU9GdSz7OVi8tOWMYynHSVueejEK51EXVG1J_8Kyw6530GhP_Kh82lp1WBf1QnK13XelD0ZvMyCFDrXG2b7SnT6SuKCVXcBUJQH4AJy3sZ6rnsRPI6sioSpkYEim8Q=w1280" alt="Строительная площадка">
-                    <img id="object" src="https://lh4.googleusercontent.com/fkY5qjxxef3tkROoeGDeWNSPPoN7KkmE5iLHNiADMYSONFth1Sk4jiDJTp1LvTDtMGjH8_HLR6Yurn-ETk3_QC_FE4uI5cg_3W5_QL5dbDCPqn4QyVLJDPEDODoKeDIfA6Cml0bskv-fobL__dfAMqlq5yZuSDotdpbH2Q0t0HkS6vxOSmcJmw=w1280" alt="Строительный объект">
-                </div>
-                <div class="coordinates">
-                    <div><span class="coordinate-label">X:</span> <span id="x-coord">50%</span></div>
-                    <div><span class="coordinate-label">Y:</span> <span id="y-coord">50%</span></div>
-                    <div><span class="coordinate-label">Угол:</span> <span id="rotation">0°</span></div>
-                </div>
-            </div>
-            
-            <div class="controls">
-                <div class="control-group">
-                    <h3>Вращение объекта</h3>
-                    <div class="rotation-controls">
-                        <button class="btn btn-rotate" id="rotate-left">↺</button>
-                        <button class="btn btn-rotate" id="rotate-right">↻</button>
-                    </div>
-                    <div style="text-align: center; margin: 10px 0; font-size: 1.1rem;">
-                        <span id="rotation-value">0°</span>
-                    </div>
-                </div>
-                
-                <div class="control-group">
-                    <label for="rotation-step">Шаг вращения: <span id="step-value">15</span>°</label>
-                    <input type="range" id="rotation-step" min="1" max="45" value="15">
-                </div>
-                
-                <div class="control-group">
-                    <label for="object-size">Размер объекта: <span id="size-value">150</span>px</label>
-                    <input type="range" id="object-size" min="50" max="300" value="150">
-                </div>
-                
-                <button class="btn" id="reset-position" style="width: 100%; padding: 12px;">
-                    Сбросить позицию
-                </button>
-            </div>
-        </div>
-    </div>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div id="dbg" hidden><b>DEBUG · тест</b></div>
+<script>
+"use strict";
+// ===== НАЛАШТУВАННЯ =====
+const TARGET = Date.parse("2027-01-01T00:00:00+02:00"); // північ за Києвом
+const WS_URL = "ws://127.0.0.1:21213/";                 // TikFinity
+const BAD = [/х[уy][йияеє]/i,/п[иі]зд/i,/[єе]б[ауиіл]/i,/бля/i,/сук[аи]/i,/п[иі]д[оа]р/i,/fuck|shit|nigg/i,/https?:|www\.|t\.me/i];
+const GOAL = 500; // лайків до мега-салюту
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const object = document.getElementById('object');
-            const map = document.getElementById('map');
-            const rotateLeftBtn = document.getElementById('rotate-left');
-            const rotateRightBtn = document.getElementById('rotate-right');
-            const rotationStepInput = document.getElementById('rotation-step');
-            const objectSizeInput = document.getElementById('object-size');
-            const rotationValue = document.getElementById('rotation-value');
-            const stepValue = document.getElementById('step-value');
-            const sizeValue = document.getElementById('size-value');
-            const resetBtn = document.getElementById('reset-position');
-            const xCoord = document.getElementById('x-coord');
-            const yCoord = document.getElementById('y-coord');
-            const rotationDisplay = document.getElementById('rotation');
-            
-            let rotation = 0;
-            let isDragging = false;
-            let currentStep = 15;
-            let startX, startY, startLeft, startTop;
-            
-            // Инициализация
-            function init() {
-                centerObject();
-                updateDisplays();
-            }
-            
-            // Центрирование объекта
-            function centerObject() {
-                const mapRect = map.getBoundingClientRect();
-                object.style.left = '50%';
-                object.style.top = '50%';
-                rotation = 0;
-                updateObjectTransform();
-            }
-            
-            // Обновление всех отображений
-            function updateDisplays() {
-                rotationValue.textContent = `${rotation}°`;
-                rotationDisplay.textContent = `${rotation}°`;
-                stepValue.textContent = currentStep;
-                sizeValue.textContent = parseInt(object.style.width);
-                updatePositionDisplay();
-            }
-            
-            // Обновление позиции объекта
-            function updateObjectTransform() {
-                object.style.transform = `translate(-50%, -50%) rotate(${rotation}deg)`;
-                updateDisplays();
-            }
-            
-            // Обновление отображения координат
-            function updatePositionDisplay() {
-                const objRect = object.getBoundingClientRect();
-                const mapRect = map.getBoundingClientRect();
-                
-                const centerX = objRect.left + objRect.width/2 - mapRect.left;
-                const centerY = objRect.top + objRect.height/2 - mapRect.top;
-                
-                const percentX = Math.round((centerX / mapRect.width) * 100);
-                const percentY = Math.round((centerY / mapRect.height) * 100);
-                
-                xCoord.textContent = `${percentX}%`;
-                yCoord.textContent = `${percentY}%`;
-            }
-            
-            // Обработчики событий
-            rotationStepInput.addEventListener('input', function() {
-                currentStep = parseInt(this.value);
-                updateDisplays();
-            });
-            
-            objectSizeInput.addEventListener('input', function() {
-                const size = this.value + 'px';
-                object.style.width = size;
-                object.style.height = size;
-                updateDisplays();
-            });
-            
-            rotateLeftBtn.addEventListener('click', function() {
-                rotation -= currentStep;
-                updateObjectTransform();
-            });
-            
-            rotateRightBtn.addEventListener('click', function() {
-                rotation += currentStep;
-                updateObjectTransform();
-            });
-            
-            resetBtn.addEventListener('click', function() {
-                centerObject();
-            });
-            
-            // Drag and Drop
-            object.addEventListener('mousedown', function(e) {
-                e.preventDefault();
-                isDragging = true;
-                
-                const objRect = object.getBoundingClientRect();
-                startX = e.clientX;
-                startY = e.clientY;
-                startLeft = objRect.left - map.getBoundingClientRect().left;
-                startTop = objRect.top - map.getBoundingClientRect().top;
-                
-                object.style.cursor = 'grabbing';
-            });
-            
-            document.addEventListener('mousemove', function(e) {
-                if (!isDragging) return;
-                
-                const mapRect = map.getBoundingClientRect();
-                const deltaX = e.clientX - startX;
-                const deltaY = e.clientY - startY;
-                
-                let newLeft = startLeft + deltaX;
-                let newTop = startTop + deltaY;
-                
-                // Ограничение перемещения в пределах карты
-                newLeft = Math.max(0, Math.min(mapRect.width - object.offsetWidth, newLeft));
-                newTop = Math.max(0, Math.min(mapRect.height - object.offsetHeight, newTop));
-                
-                object.style.left = newLeft + 'px';
-                object.style.top = newTop + 'px';
-                
-                updatePositionDisplay();
-            });
-            
-            document.addEventListener('mouseup', function() {
-                isDragging = false;
-                object.style.cursor = 'move';
-            });
-            
-            // Инициализация при загрузке
-            init();
-            
-            // Обработка клавиатуры
-            document.addEventListener('keydown', function(e) {
-                if (e.ctrlKey && e.key === 'z') {
-                    centerObject();
-                }
-            });
-        });
-    </script>
+const cv=document.getElementById("c"),g=cv.getContext("2d");
+const W=1080,H=1920,R=(a,b)=>a+Math.random()*(b-a);
+const COLORS=["#ffd36b","#ff5d73","#5de2ff","#8dff8a","#c89bff","#ffffff"];
+const snow=Array.from({length:220},()=>({x:R(0,W),y:R(0,H),r:R(1.5,5),v:R(30,110),p:R(0,7)}));
+const stars=Array.from({length:120},()=>({x:R(0,W),y:R(0,1100),r:R(.6,2.4),p:R(0,7)}));
+let rockets=[],sparks=[],wishes=[],hearts=[],banners=[],likes=0,blizzard=0,testEnd=0,demo=false,sound=true,online=false,ac=null,lastSec=-1,lastShow=0;
+let testLikes=0,taps=0,lastTap=0,toys=[],donors=new Map(),mega=null;
+// рівні подарунків у монетах (ціна × кількість)
+const BIG=100, MEGA=1000;
+
+// ===== ЗВУК =====
+function beep(f,d,vol,type){
+  if(!sound)return;
+  try{
+    ac=ac||new AudioContext(); if(ac.state!=="running"){ac.resume();return;}
+    const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;
+    o.type=type||"sine";o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f/3),t+d);
+    a.gain.setValueAtTime(vol,t);a.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d);
+  }catch(e){}
+}
+
+// ===== ЕФЕКТИ =====
+function salute(n=1){
+  for(let i=0;i<n && rockets.length<30;i++)
+    rockets.push({x:R(140,940),y:H+R(0,500),ty:R(220,900),c:COLORS[(Math.random()*COLORS.length)|0]});
+}
+function boom(x,y,c){
+  if(sparks.length>2500)return;
+  for(let i=0;i<90;i++){const a=R(0,6.283),s=R(60,480);sparks.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:R(.8,1.8),c});}
+  beep(R(120,220),.45,.12,"triangle");
+}
+function cut(s,n){s=Array.from(String(s||""));return s.length>n?s.slice(0,n-1).join("")+"…":s.join("");}
+const clean=s=>!BAD.some(r=>r.test(s));
+function banner(t){ if(banners.length<6) banners.push({t,life:3.5}); }
+function who(d){const n=d.nickname||d.uniqueId||"Глядач";return clean(n)?cut(n,18):"Глядач";}
+
+// ===== ПОДІЇ TIKTOK =====
+function onEvent(ev,d){
+  if(ev==="chat"){
+    const text=String(d.comment||"").trim(), low=text.toLowerCase();
+    if(!text||!clean(text))return;
+    if(/салют|🎆|🎇/.test(low))salute(2);
+    if(/сніг|снег|❄/.test(low))blizzard=8;
+    if(wishes.length<7)wishes.push({name:who(d),text:cut(text,34),x:R(330,750),y:1560,life:9});
+  }else if(ev==="like"){
+    const n=Number(d.likeCount)||1, before=Math.floor(likes/GOAL);
+    likes+=n; if(d.test)testLikes+=n;
+    for(let i=0;i<Math.min(n,8)&&hearts.length<80;i++)hearts.push({x:R(850,1000),y:R(1300,1500),v:R(120,260),life:R(2,3.5)});
+    if(Math.floor(likes/GOAL)>before){salute(18);banner("МЕГА-САЛЮТ! Дякуємо за лайки ❤️");}
+  }else if(ev==="gift"){
+    if(d.giftType===1 && !d.repeatEnd)return; // чекаємо кінець комбо
+    gift(d);
+  }else if(ev==="follow"){ salute(3); banner("⭐ "+who(d)+" з нами!"); }
+  else if(ev==="share"){ salute(2); banner("📣 "+who(d)+" поширює стрім!"); }
+}
+function gift(d){
+  const n=Number(d.repeatCount)||1, coins=n*(Number(d.diamondCount)||1), name=who(d);
+  const id=(d.test?"test:":"")+(d.uniqueId||name), e=donors.get(id)||{name,sum:0,test:d.test}; e.sum+=coins; donors.set(id,e);
+  toys.push({test:d.test,name:cut(name,9),c:COLORS[(Math.random()*5)|0],size:Math.min(22+Math.sqrt(coins)*1.5,42)});
+  if(toys.length>10)toys.shift();
+  const label=cut(d.giftName||"подарунок",16)+" ×"+n;
+  if(coins>=MEGA){ if(mega)banner("👑 "+name+": "+label); else mega={name,label,life:8,next:0,test:d.test}; blizzard=8; }
+  else if(coins>=BIG){ salute(20); blizzard=4; banner("🔥 "+name+": "+label); }
+  else{ salute(Math.min(3+Math.floor(coins/5),12)); banner("🎁 "+name+": "+label); }
+}
+// іграшки на ялинці з ніками дарувальників
+const SPOTS=[[-70,70],[75,85],[-115,160],[20,150],[125,165],[-165,235],[-35,240],[100,245],[-90,270],[70,275]];
+function drawToys(t){
+  toys.forEach((o,i)=>{const x=540+SPOTS[i][0],y=1090+SPOTS[i][1]+Math.sin(t*2+i)*4;
+    g.beginPath();g.arc(x,y,o.size,0,7);g.fillStyle=o.c;g.shadowColor=o.c;g.shadowBlur=25;g.fill();g.shadowBlur=0;
+    box(x-70,y+o.size-4,140,34,17,"rgba(8,14,40,.85)");txt(o.name,x,y+o.size+13,24,"#fff",700,128);});
+}
+function drawTop(){
+  const top=[...donors.values()].sort((a,b)=>b.sum-a.sum).slice(0,3); if(!top.length)return;
+  box(240,1465,600,64+top.length*32,30,"rgba(8,14,40,.82)");
+  txt("🏆 Топ дарувальників",540,1494,32,"#ffd36b",800,560);
+  top.forEach((e,i)=>txt(`${["🥇","🥈","🥉"][i]} ${e.name} · ${e.sum}`,540,1532+i*32,28,"#fff",600,560));
+}
+function drawMega(dt,t){
+  if(!mega)return; mega.life-=dt; mega.next-=dt;
+  if(mega.next<=0){mega.next=.5;salute(5);}
+  g.globalAlpha=Math.max(0,Math.min(1,mega.life));
+  box(60,860,960,340,50,"rgba(60,30,5,.92)");
+  txt("👑 МЕГА-ПОДАРУНОК 👑",540,930,62,"#ffd36b",900,900,30);
+  txt(mega.name,540,1035,90,"#fff",900,900,20);
+  txt(mega.label,540,1135,52,"#ffd36b",700,900);
+  g.globalAlpha=1; if(mega.life<=0)mega=null;
+}
+function connect(){
+  let ws; try{ws=new WebSocket(WS_URL);}catch(e){return;}
+  ws.onopen=()=>online=true;
+  ws.onclose=()=>{online=false;setTimeout(connect,3000);};
+  ws.onmessage=m=>{try{const j=JSON.parse(m.data);onEvent(j.event,j.data||{});}catch(e){}};
+}
+
+// ===== КЕРУВАННЯ =====
+function fake(kind){
+  const d={test:true,nickname:"ТЕСТ",comment:["З Новим роком!","салют","хай буде мир","сніг"][(Math.random()*4)|0],likeCount:50,giftName:"Троянда",repeatCount:5,diamondCount:1};
+  onEvent(kind,d);
+}
+addEventListener("keydown",e=>{
+  const k=e.code;
+  if(k==="KeyS")salute(5);
+  if(k==="KeyC")fake("chat");
+  if(k==="KeyL")fake("like");
+  if(k==="KeyG")fake("gift");
+  if(k==="KeyB")onEvent("gift",{test:true,nickname:"Великий_ТЕСТ",giftName:"Тест 100",diamondCount:100,repeatCount:1});
+  if(k==="KeyV")onEvent("gift",{test:true,nickname:"Мега_ТЕСТ",giftName:"Тест 1000",diamondCount:1000,repeatCount:1});
+  if(k==="KeyD")demo=!demo;
+  if(k==="KeyM")sound=!sound;
+  if(k==="KeyX"){wishes=[];banners=[];mega=null;toys=[];donors.clear();}
+  if(k==="KeyN")testEnd=testEnd?0:Date.now()+12000;
+});
+// ===== ДЕБАГ: 10 натискань у будь-який кут =====
+const dbg=document.getElementById("dbg");
+const test=(ev,x)=>onEvent(ev,Object.assign({test:true,nickname:"ТЕСТ"},x));
+const gif=(c)=>test("gift",{nickname:"ТЕСТ_"+c,giftName:"Тест "+c,diamondCount:c,repeatCount:1});
+function closeDbg(){
+  testEnd=0;demo=false;lastSec=-1;rockets=[];sparks=[];wishes=[];banners=[];hearts=[];blizzard=0;
+  toys=toys.filter(o=>!o.test);
+  for(const [k,v] of donors)if(v.test)donors.delete(k);
+  if(mega&&mega.test)mega=null;
+  likes-=testLikes;testLikes=0;dbg.hidden=true;
+}
+[["💬 Чат",()=>fake("chat")],["🎆 Салют",()=>salute(5)],["❄️ Метель",()=>blizzard=8],
+ ["❤️ +100 лайків",()=>test("like",{likeCount:100})],["⭐ Підписка",()=>test("follow")],["📣 Репост",()=>test("share")],
+ ["🎁 Подарунок 1",()=>gif(1)],["🔥 Подарунок 100",()=>gif(100)],["👑 Подарунок 1000",()=>gif(1000)],
+ ["⏱ Останні 10 с",()=>{lastSec=-1;testEnd=Date.now()+10500;}],["🎉 Північ",()=>testEnd=Date.now()-1],["↩️ Відлік",()=>{testEnd=0;lastSec=-1;}],
+ ["▶️ Демо вкл/викл",()=>demo=!demo],["🔊 Звук вкл/викл",()=>sound=!sound],["✖ Закрити",closeDbg]
+].forEach(([label,fn])=>{const b=document.createElement("button");b.textContent=label;b.onclick=()=>{fn();b.blur();};dbg.appendChild(b);});
+cv.addEventListener("pointerdown",e=>{
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+  if((x<220||x>W-220)&&(y<220||y>H-220)){
+    const now=Date.now(); taps=now-lastTap<1500?taps+1:1; lastTap=now;
+    if(taps>=10){taps=0;dbg.hidden=false;}
+  }else{taps=0;salute(3);beep(600,.1,.05);}
+});
+setInterval(()=>{if(demo)fake(["chat","chat","like","gift"][(Math.random()*4)|0]);},1500);
+
+// ===== МАЛЮВАННЯ =====
+function txt(s,x,y,size,color="#fff",weight=800,max=1000,glow=0){
+  g.font=`${weight} ${size}px "Segoe UI",system-ui,sans-serif`;
+  g.textAlign="center";g.textBaseline="middle";
+  g.shadowColor=color;g.shadowBlur=glow;g.fillStyle=color;g.fillText(s,x,y,max);g.shadowBlur=0;
+}
+function box(x,y,w,h,r,fill){g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=fill;g.fill();}
+function tree(x,y,t){
+  for(let i=0;i<4;i++){const w=130+i*55,yy=y+i*75;g.beginPath();g.moveTo(x,yy-90);g.lineTo(x+w,yy+70);g.lineTo(x-w,yy+70);g.closePath();g.fillStyle=i%2?"#12603f":"#177a4e";g.fill();
+    for(let j=0;j<4+i;j++){const bx=x-w*.75+(w*1.5)*j/(3+i);g.beginPath();g.arc(bx,yy+50,9,0,7);g.fillStyle=COLORS[(j+i+Math.floor(t*2))%5];g.shadowColor=g.fillStyle;g.shadowBlur=18;g.fill();g.shadowBlur=0;}}
+  txt("★",x,y-95,80,"#ffd36b",800,100,30);
+}
+let prev=performance.now();
+function frame(now){
+  const dt=Math.min((now-prev)/1000,.05);prev=now;const t=now/1000;
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#050918");bg.addColorStop(.6,"#14245a");bg.addColorStop(1,"#2a1b4e");
+  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  for(const s of stars){g.globalAlpha=.4+.6*Math.abs(Math.sin(t+s.p));g.fillStyle="#fff";g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill();}
+  g.globalAlpha=1;
+
+  const real=Date.now(), end=testEnd||TARGET;
+  const left=Math.max(0,Math.ceil((end-real)/1000));
+  const d=Math.floor(left/86400),h=Math.floor(left/3600)%24,m=Math.floor(left/60)%60,s=left%60;
+
+  if(left>0){ tree(540,1090,t); drawToys(t); }
+  // ракети та іскри
+  rockets=rockets.filter(r=>{r.y-=1300*dt;g.fillStyle=r.c;g.fillRect(r.x-3,r.y,6,22);if(r.y<=r.ty){boom(r.x,r.y,r.c);return false;}return true;});
+  g.globalCompositeOperation="lighter";
+  sparks=sparks.filter(p=>{p.life-=dt;p.vy+=170*dt;p.vx*=.98;p.vy*=.98;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    g.globalAlpha=Math.max(0,Math.min(1,p.life));g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,4,0,7);g.fill();return p.life>0;});
+  g.globalCompositeOperation="source-over";g.globalAlpha=1;
+
+  if(left>10){
+    txt("ДО НОВОГО РОКУ",540,230,76,"#fff",800,1000,20);
+    txt("2027",540,360,150,"#ffd36b",900,1000,35);
+    [[d,"днів"],[h,"год"],[m,"хв"],[s,"сек"]].forEach(([v,l],i)=>{
+      const x=60+i*245;box(x,490,225,260,34,"rgba(255,255,255,.11)");
+      txt(String(v).padStart(2,"0"),x+112,595,140,"#fff",900,200,12);txt(l,x+112,710,40,"#9fc4ff",600);
+    });
+    const clock=new Intl.DateTimeFormat("uk-UA",{timeZone:"Europe/Kyiv",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(real);
+    txt("Зараз у Києві: "+clock,540,815,40,"#cfe0ff",500);
+  }else if(left>0){
+    txt("ГОТУЙТЕСЬ!",540,330,100,"#fff",900,1000,25);
+    const k=1-((end-real)/1000%1);
+    txt(String(left),540,640,520-k*100,"#ffd36b",900,1000,60);
+    if(left!==lastSec){lastSec=left;beep(880,.2,.15,"square");salute(1);}
+  }else{
+    txt("З НОВИМ",540,420,170,"#fff",900,1000,40);
+    txt("2027 РОКОМ!",540,620,160,"#ffd36b",900,1000,50);
+    txt("Миру та здійснення мрій 💙💛",540,780,54,"#fff",600);
+    if(t-lastShow>.45){lastShow=t;salute(2);}
+  }
+
+  // побажання з чату
+  wishes=wishes.filter((w,i)=>{w.life-=dt;w.y-=62*dt;g.globalAlpha=Math.max(0,Math.min(1,w.life));
+    const x=w.x+Math.sin(t+i)*20;box(x-290,w.y-55,580,112,40,"rgba(8,14,40,.78)");
+    txt(w.name,x,w.y-22,32,"#ffd36b",700,540);txt(w.text,x,w.y+22,38,"#fff",500,540);return w.life>0;});
+  g.globalAlpha=1;
+  hearts=hearts.filter(p=>{p.life-=dt;p.y-=p.v*dt;g.globalAlpha=Math.max(0,Math.min(1,p.life));txt("❤️",p.x+Math.sin(p.y/50)*25,p.y,54);return p.life>0;});
+  g.globalAlpha=1;
+  if(banners.length){const b=banners[0];b.life-=dt;box(70,880,940,120,60,"rgba(255,80,120,.92)");txt(b.t,540,942,48,"#fff",800,880);if(b.life<=0)banners.shift();}
+
+  drawTop();drawMega(dt,t);
+
+  // сніг
+  blizzard=Math.max(0,blizzard-dt);const boost=blizzard?5:1;
+  g.fillStyle="rgba(255,255,255,.8)";
+  for(const f of snow){f.y+=f.v*boost*dt;f.x+=Math.sin(t+f.p)*(blizzard?5:.6);if(f.y>H){f.y=-10;f.x=R(0,W);}g.beginPath();g.arc(f.x,f.y,f.r*(blizzard?1.6:1),0,7);g.fill();}
+
+  // підказки глядачам і мета по лайках
+  box(60,1640,960,200,40,"rgba(8,14,40,.82)");
+  txt("Пиши в чат: САЛЮТ 🎆 · СНІГ ❄️ · побажання ✨ · 🎁 = іграшка",540,1685,40,"#fff",700,900);
+  box(110,1735,860,36,18,"rgba(255,255,255,.15)");
+  const pr=(likes%GOAL)/GOAL;if(pr>0)box(110,1735,Math.max(36,860*pr),36,18,"#ff5d73");
+  txt(`❤️ До мега-салюту: ${GOAL-likes%GOAL} лайків`,540,1808,36,"#ffc2cc",600);
+  if(online){g.fillStyle="#3dff7a";g.beginPath();g.arc(36,36,8,0,7);g.fill();}
+  requestAnimationFrame(frame);
+}
+connect();requestAnimationFrame(frame);
+</script>
 </body>
 </html>
